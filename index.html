@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07131f">
+  <title>ADCチャンピオン診断 | League of Legends</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --night: #07131f;
+      --paper: #fbf7eb;
+      --muted: #b2c8d5;
+      --gold: #f1cd86;
+      --aqua: #6cead6;
+      --ink: #062729;
+      --surface: #122c40;
+      --edge: #567993;
+      --serif: Georgia, "Times New Roman", "Yu Mincho", YuMincho, "Hiragino Mincho ProN",
+               "Noto Serif CJK JP", "Noto Serif JP", serif;
+      --sans: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo,
+              "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+      --ease: cubic-bezier(.16, 1, .3, 1);
+      --gutter: clamp(16px, 5vw, 64px);
+      --star: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%);
+      scrollbar-color: #486777 var(--night);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    ::selection { background: var(--aqua); color: var(--ink); }
+    body, h1, h2, h3, p, ol { margin: 0; }
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      color: var(--paper);
+      background: linear-gradient(155deg, #0c2637, #0a1b2b 43%, var(--night));
+      font: 1rem/1.75 var(--sans);
+      line-break: strict;
+      -webkit-text-size-adjust: 100%;
+    }
+    button, textarea { color: inherit; font: inherit; }
+    button {
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:disabled { opacity: .45; cursor: default; }
+    button:focus-visible, textarea:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 4px;
+    }
+    h2 { font-family: var(--serif); text-wrap: balance; }
+    h2:focus { outline: none; }
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .top, .brand, h1, .about, .back, .action, .level, .close, .keys {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .top, main {
+      width: calc(100% - 2 * var(--gutter));
+      margin-inline: auto;
+    }
+    .top {
+      max-width: 1160px;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block: clamp(10px, 2.2vh, 22px);
+      border-bottom: 1px solid #345064;
+    }
+    .brand { gap: 16px; }
+    h1 {
+      gap: .25em;
+      font: bold clamp(1.1rem, 1.6vw, 1.36rem)/1.45 var(--serif);
+      letter-spacing: .03em;
+    }
+    .adc { font-size: 1.12em; color: var(--gold); }
+    .game {
+      padding-left: 16px;
+      border-left: 1px solid var(--edge);
+      color: var(--muted);
+      font: small-caps 1rem/1.2 var(--serif);
+      letter-spacing: .06em;
+    }
+    /* ヘッダーの星印が、診断を終えると大きな紋章になる。 */
+    .seal {
+      position: relative;
+      flex: none;
+      width: 22px;
+      aspect-ratio: 1;
+      margin-inline: 5px;
+      color: var(--gold);
+      border: 1px solid;
+      transform: rotate(45deg);
+    }
+    .seal::before, .seal::after {
+      content: "";
+      position: absolute;
+      inset: 13%;
+      border: 1px solid;
+    }
+    .seal::after {
+      inset: -42%;
+      border: none;
+      background: var(--aqua);
+      transform: rotate(-45deg) scaleX(.84);
+      clip-path: var(--star);
+    }
+    .about, .back {
+      gap: .6em;
+      min-height: 44px;
+      min-width: 44px;
+      color: var(--muted);
+      font-size: .9rem;
+      font-weight: 600;
+      border-radius: 10px;
+    }
+    .help-icon {
+      border: 1.5px solid;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      color: var(--gold);
+      font: bold 1rem/19px var(--serif);
+    }
+
+    /* 進捗と戻る操作の位置は、問題が変わっても固定する。 */
+    main {
+      max-width: 40rem;
+      margin-block: auto;
+      padding-block: clamp(24px, 5vh, 64px);
+    }
+    .journey {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: clamp(14px, 3vw, 24px);
+    }
+    .arrow {
+      position: relative;
+      display: inline-block;
+      width: 18px;
+      height: 2px;
+      border-radius: 1px;
+      background: currentColor;
+    }
+    .arrow::before {
+      content: "";
+      position: absolute;
+      left: 1px;
+      top: -5px;
+      width: 12px; height: 12px;
+      border: solid;
+      border-width: 0 0 2px 2px;
+      transform: rotate(45deg);
+    }
+    .track {
+      height: 12px;
+      background: #263f53;
+      border-radius: 10px;
+    }
+    .fill {
+      display: block;
+      position: relative;
+      width: var(--position);
+      height: 100%;
+      background: var(--aqua);
+      border-radius: inherit;
+      transition: width .36s var(--ease);
+    }
+    .fill::before {
+      content: "";
+      position: absolute;
+      inset: 2px 5px auto;
+      height: 3px;
+      background: #c5fff3;
+      border-radius: inherit;
+    }
+    .fill::after {
+      content: "";
+      position: absolute;
+      top: 50%; right: 0;
+      width: 15px; height: 15px;
+      transform: translate(50%, -50%) rotate(45deg);
+      border: 3px solid #133340;
+      outline: 1px solid var(--gold);
+      background: var(--gold);
+      border-radius: 2px;
+    }
+    .count {
+      min-width: 4.3em;
+      color: var(--muted);
+      font: 600 1rem/1.25 var(--sans);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+    #number { color: var(--aqua); font-size: 1.4em; }
+    .question {
+      margin-top: clamp(22px, 4.4vh, 46px);
+      text-align: center;
+      font-size: clamp(1.45rem, 6.45vw, 2.5rem);
+      line-height: 1.45;
+      letter-spacing: .025em;
+    }
+    .guide {
+      margin: .55em 0 clamp(22px, 3.8vh, 36px);
+      text-align: center;
+      color: var(--muted);
+      text-wrap: balance;
+    }
+    .answers { display: grid; gap: 14px; }
+    .choice, .action, .close {
+      background: var(--surface);
+      border: 2px solid var(--edge);
+      border-bottom-width: 5px;
+      border-radius: 15px;
+      font-weight: 700;
+      line-height: 1.55;
+      transition: background-color .14s, color .14s, border-color .14s, transform .14s var(--ease);
+    }
+    .choice {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+      min-height: 80px;
+      padding: 12px 24px;
+      font-size: 1.125rem;
+      letter-spacing: .02em;
+      text-align: left;
+      text-wrap: balance;
+    }
+    .letter {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      aspect-ratio: 1;
+      border: 1px solid #937e56;
+      border-radius: 10px;
+      background: #0d2131;
+      color: var(--gold);
+      font: bold 1.25rem/1 var(--serif);
+      letter-spacing: 0;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      color: #96b5c7;
+    }
+    .mark::before {
+      content: "";
+      width: .55em; height: .55em;
+      border: solid;
+      border-width: 2px 2px 0 0;
+      transform: translateX(-15%) rotate(45deg);
+    }
+    .choice.saved {
+      background: #113d46;
+      border-color: #51bcae;
+    }
+    .choice.saved :is(.mark, .letter) {
+      color: var(--ink);
+      border-color: var(--aqua);
+      background: var(--aqua);
+    }
+    .choice.chosen, .primary {
+      color: var(--ink);
+      background: var(--aqua);
+      border-color: var(--aqua);
+      border-bottom-color: #2d9e94;
+    }
+    .choice.chosen :is(.mark, .letter) {
+      color: var(--aqua);
+      border-color: var(--ink);
+      background: var(--ink);
+    }
+    .choice:is(.chosen, .saved) .mark::before {
+      width: .4em; height: .75em;
+      border-width: 0 2px 2px 0;
+      transform: translateY(-10%) rotate(45deg);
+    }
+    .choice.chosen, :is(.choice, .action, .close):enabled:active {
+      transform: translateY(2px);
+    }
+    .keys {
+      gap: .45em;
+      color: var(--muted);
+      font-size: .82rem;
+      margin-top: 24px;
+    }
+    kbd {
+      padding: 2px 6px;
+      border: 1px solid var(--edge);
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      line-height: 1.4;
+      font-family: var(--sans);
+    }
+    .enter .step { animation: next .24s var(--ease); }
+    @keyframes next {
+      from { opacity: .5; transform: translateX(12px); }
+    }
+
+    /* 結果では紋章、チャンピオン名、選んだ回答に沿った理由を順に見せる。 */
+    main.finished { max-width: 65rem; }
+    .result {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+      align-items: center;
+      gap: clamp(36px, 5vw, 72px);
+    }
+    .identity { text-align: center; }
+    .award {
+      display: grid;
+      place-items: center;
+      position: relative;
+      isolation: isolate;
+      width: min(72%, 240px);
+      aspect-ratio: 2;
+      margin: 0 auto 22px;
+      animation: unlock .56s var(--ease);
+    }
+    .award .seal {
+      width: 29%;
+      background: #104151;
+      border: 3px solid var(--gold);
+      outline: 1px solid var(--gold);
+      outline-offset: 5px;
+      margin: 0;
+    }
+    .award .seal::before { background: var(--night); border-color: #ba9958; }
+    .award::before, .award::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 17%;
+      width: 40%; height: 62%;
+      background: linear-gradient(158deg, #ffedb8 5%, #edc275 47%, #b37d39);
+      clip-path: polygon(0 0, 100% 25%, 90% 100%, 54% 81%, 45% 65%,
+                         74% 74%, 34% 54%, 23% 36%, 68% 49%, 14% 24%);
+    }
+    .award::before { left: 0; }
+    .award::after { right: 0; transform: scaleX(-1); }
+    .spark {
+      position: absolute;
+      left: 19%; top: 0;
+      width: 6%;
+      aspect-ratio: .8;
+      background: var(--gold);
+      clip-path: var(--star);
+      animation: twinkle .7s .12s var(--ease) backwards;
+    }
+    .spark:nth-child(2) { left: 79%; top: 4%; width: 4%; }
+    .spark:nth-child(3) { left: 11%; top: 69%; width: 4%; background: var(--aqua); }
+    .spark:nth-child(4) { left: 82%; top: 65%; background: var(--aqua); }
+    @keyframes unlock {
+      from { opacity: .4; transform: translateY(12px) scale(.72); }
+    }
+    @keyframes twinkle {
+      from { opacity: 0; transform: scale(.4); }
+      50% { transform: scale(1.3); }
+    }
+    #winner {
+      font-size: clamp(2.25rem, 4.4vw, 3.4rem);
+      letter-spacing: .025em;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    #winner.long { font-size: clamp(1.8rem, 3.35vw, 2.45rem); }
+    .english {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1em;
+      margin-top: .5em;
+      color: var(--gold);
+      font: 1rem/1.4 var(--serif);
+      letter-spacing: .17em;
+      text-transform: uppercase;
+    }
+    .english::before, .english::after {
+      content: "";
+      width: 12%;
+      height: 1px;
+      background: #937e56;
+    }
+    .trait { margin: 1em 0 .65em; font-size: 1.15rem; font-weight: 700; text-wrap: balance; }
+    .level { font-size: .92rem; gap: .8em; color: var(--muted); }
+    .level strong { color: var(--gold); }
+    #gems { display: flex; gap: 7px; }
+    .level i, .section-title::before {
+      display: block;
+      width: 10px;
+      height: 10px;
+      border: 1px solid var(--gold);
+      transform: rotate(45deg);
+    }
+    .level i.lit, .section-title::before { background: var(--gold); }
+    .details { animation: reveal .4s .12s var(--ease) backwards; }
+    @keyframes reveal {
+      from { opacity: .55; transform: translateY(8px); }
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 26px 0 10px 2px;
+      font: bold 1.17rem/1.5 var(--serif);
+      letter-spacing: .04em;
+      color: var(--gold);
+    }
+    .section-title:first-child { margin-top: 0; }
+    .section-title::before { content: ""; width: 8px; height: 8px; }
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #385063;
+    }
+    .why, .style, .runners { color: #e3eef4; overflow-wrap: anywhere; }
+    .why p + p { margin-top: .65em; }
+    .why strong { color: var(--aqua); margin-right: .8em; }
+    .runners { list-style: none; padding: 0; }
+    .runners li {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: .85em;
+      align-items: baseline;
+      padding-block: 5px;
+    }
+    .position { color: var(--gold); font: bold 1rem/1.5 var(--serif); }
+    .runner-trait { color: var(--muted); font-size: .86rem; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 26px; }
+    .action, .close { min-height: 56px; padding: 10px; gap: 12px; font-size: .96rem; }
+    .copy-icon, .copy-icon::after {
+      position: relative;
+      width: 13px; height: 16px;
+      border: 2px solid currentColor;
+      border-radius: 3px;
+    }
+    .copy-icon::after {
+      position: absolute;
+      content: "";
+      inset: -6px auto auto -6px;
+      border-right: none;
+      border-bottom: none;
+    }
+    #message { color: var(--aqua); font-size: .92rem; text-align: center; }
+    #message:not(:empty) { margin-top: 12px; }
+    #manual {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      color: var(--paper);
+      background: var(--night);
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      font-size: 1rem;
+      resize: vertical;
+    }
+    footer {
+      text-align: center;
+      color: #9db5c5;
+      font-size: .78rem;
+      letter-spacing: .03em;
+      padding: 10px 16px 22px;
+    }
+    dialog {
+      max-height: 86vh;
+      width: min(460px, 90%);
+      padding: clamp(22px, 5vw, 36px);
+      background: #0c2132;
+      color: var(--paper);
+      border: 1px solid var(--edge);
+      border-radius: 20px;
+      box-shadow: 0 20px 60px #0008;
+    }
+    dialog::backdrop { background: #020912d9; }
+    dialog h2 { color: var(--gold); font-size: 1.4rem; }
+    dialog p { font-size: .96rem; margin-top: 1em; }
+    dialog strong { color: var(--aqua); }
+    .close { width: 100%; margin-top: 24px; }
+    noscript { display: block; padding: 16px; text-align: center; }
+
+    @media (hover: hover) and (pointer: fine) {
+      :is(.about, .back):enabled:hover { color: var(--paper); }
+      .choice:not(.chosen, .saved):hover, .action:not(.primary):hover, .close:hover {
+        background: #183a4c;
+        border-color: #729baf;
+      }
+      .choice:not(.chosen, .saved):hover .mark { color: var(--aqua); }
+      .primary:enabled:hover { background: #9bf7e8; }
+    }
+    @media (hover: none), (pointer: coarse), (max-width: 640px) {
+      .keys { display: none; }
+    }
+    @media (max-width: 920px) {
+      main.finished { max-width: 36rem; }
+      .result { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .award { width: min(64%, 188px); margin-bottom: 14px; }
+      #winner { font-size: clamp(2rem, 9vw, 3rem); }
+      #winner.long { font-size: clamp(1.5rem, 8vw, 2.5rem); }
+      .trait { margin-top: .7em; font-size: 1.05rem; }
+      .section-title { margin: 22px 0 8px 2px; }
+    }
+    @media (max-width: 680px) {
+      :root { --gutter: clamp(14px, 4vw, 24px); }
+      .top { padding-block: 8px; }
+      .game, .back-label { display: none; }
+      .brand { gap: 10px; }
+      .seal { width: 18px; }
+      h1 { font-size: clamp(1rem, 4.6vw, 1.23rem); letter-spacing: .01em; }
+      .about { font-size: .8rem; }
+      .journey { gap: 14px; }
+      .back { margin-left: -8px; }
+      .count { min-width: 3.8em; font-size: .9rem; }
+      .track { height: 10px; }
+      .fill::after { width: 13px; height: 13px; }
+      .guide { font-size: clamp(.82rem, 3.65vw, .94rem); }
+      .answers { gap: 12px; }
+      .choice {
+        min-height: 68px;
+        gap: clamp(8px, 2.5vw, 14px);
+        padding: 10px clamp(10px, 3.4vw, 18px);
+        font-size: clamp(.93rem, 4vw, 1.05rem);
+        letter-spacing: 0;
+      }
+      .letter { width: clamp(30px, 8vw, 36px); font-size: 1.05rem; border-radius: 8px; }
+      .mark { width: 20px; }
+      .why, .style, .runners { font-size: .96rem; }
+      .section-title { font-size: 1.08rem; }
+      .actions { gap: 10px; margin-top: 22px; }
+      .action { padding-inline: 6px; font-size: .88rem; }
+      footer { padding: 8px 12px 16px; font-size: .72rem; }
+    }
+    @media (max-width: 490px) {
+      .about-label { display: none; }
+      .about { margin-right: -8px; }
+      .runners li { grid-template-columns: auto 1fr; row-gap: 0; }
+      .position { grid-row: span 2; }
+      .runner-trait { grid-column: 2; }
+    }
+    @media (max-width: 374px) {
+      .choice { gap: 8px; padding-inline: 10px; }
+      .actions { grid-template-columns: 1fr; }
+    }
+    @media (min-width: 681px) and (min-height: 741px) and (max-height: 840px) {
+      main { padding-block: 24px; }
+      .question { margin-top: 24px; }
+      .guide { margin-bottom: 22px; }
+      .choice { min-height: 72px; }
+      .keys { margin-top: 18px; }
+    }
+    @media (max-height: 740px) {
+      .top { padding-block: 6px; }
+      main { padding-block: 18px; }
+      .question { margin-top: 14px; }
+      .guide { margin: .35em 0 18px; }
+      .answers { gap: 10px; }
+      .choice { min-height: 60px; padding-block: 7px; }
+      .keys { margin-top: 16px; }
+      footer { padding-block: 6px 12px; }
+    }
+    /* 横長のスマホでは4択の順を保って2行にまとめる。 */
+    @media (min-width: 560px) and (max-height: 500px) {
+      .top { padding-block: 2px; }
+      main:not(.finished) { max-width: 54rem; padding-block: 8px; }
+      .question { margin-top: 2px; font-size: 1.4rem; }
+      .guide { margin: 2px 0 12px; font-size: .85rem; }
+      .keys { display: none; }
+      .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+      .choice { min-height: 54px; padding: 7px 10px; gap: 8px; font-size: .9rem; letter-spacing: 0; }
+      .letter { width: 28px; font-size: 1rem; }
+      .mark { width: 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+    @media (forced-colors: active) {
+      .choice.saved, .choice.chosen { outline: 2px solid Highlight; }
+      .fill, .fill::after, .level i.lit { background: Highlight; forced-color-adjust: none; }
+      .track { outline: 1px solid ButtonText; }
+      .arrow { background: ButtonText; forced-color-adjust: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="seal" aria-hidden="true"></span>
+      <h1><span class="adc" lang="en">ADC</span>チャンピオン診断</h1>
+      <span class="game" lang="en">League of Legends</span>
+    </div>
+    <button class="about" id="about" type="button" aria-label="診断について" aria-haspopup="dialog" aria-controls="info">
+      <span class="help-icon" aria-hidden="true">?</span><span class="about-label">診断について</span>
+    </button>
+  </header>
+
+  <noscript>診断にはJavaScriptを使います。JavaScriptを有効にしたブラウザでこのファイルを開いてください。</noscript>
+  <main id="stage" hidden>
+    <section class="quiz" id="quiz" aria-labelledby="question">
+      <div class="journey">
+        <button class="back" type="button" id="back" aria-label="前の質問へ" title="前の質問へ" aria-keyshortcuts="ArrowLeft">
+          <span class="arrow" aria-hidden="true"></span><span class="back-label">前の質問へ</span>
+        </button>
+        <div class="track" id="track" role="progressbar" aria-label="現在の質問" aria-valuemin="0">
+          <span class="fill"></span>
+        </div>
+        <span class="count" aria-hidden="true"><strong id="number"></strong> / <span id="total"></span></span>
+      </div>
+      <div class="step">
+        <h2 class="question" id="question" tabindex="-1" aria-describedby="guide">
+          <span class="sr-only" id="progress"></span><span id="prompt"></span>
+        </h2>
+        <p class="guide" id="guide"></p>
+        <div class="answers" id="answers" role="group" aria-labelledby="question"></div>
+      </div>
+      <p class="keys"><kbd>A</kbd>〜<kbd>D</kbd> キーでも選べます</p>
+    </section>
+
+    <section class="result" id="result" aria-labelledby="winner" hidden>
+      <div class="identity">
+        <div class="award" aria-hidden="true">
+          <i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i>
+          <span class="seal"></span>
+        </div>
+        <h2 id="winner" tabindex="-1"><span class="sr-only">診断結果、あなたに合うADCは</span><span id="name"></span></h2>
+        <p class="english" id="english" lang="en"></p>
+        <p class="trait" id="trait"></p>
+        <p class="level">難易度<span id="gems" aria-hidden="true"><i></i><i></i><i></i></span><strong id="level"></strong></p>
+      </div>
+      <div class="details">
+        <h3 class="section-title">相性の決め手</h3>
+        <div class="why" id="why"></div>
+        <h3 class="section-title">プレイスタイル</h3>
+        <p class="style" id="style"></p>
+        <h3 class="section-title">次点候補</h3>
+        <ol class="runners" id="runners" start="2"></ol>
+        <div class="actions">
+          <button type="button" class="action primary" id="copy">
+            <span class="copy-icon" aria-hidden="true"></span>結果をコピー
+          </button>
+          <button type="button" class="action" id="retry">もう一度診断する</button>
+        </div>
+        <p role="status" aria-live="polite" id="message"></p>
+        <textarea rows="5" id="manual" aria-label="コピー用の診断結果" aria-describedby="message" readonly hidden></textarea>
+      </div>
+    </section>
+  </main>
+
+  <footer>League of Legends の非公式ファン診断です</footer>
+
+  <dialog id="info" aria-labelledby="info-title">
+    <h2 id="info-title">診断について</h2>
+    <p>ボットレーンで、次は誰を使う？　性格やプレイの好みを聞く<strong>全10問</strong>で、<strong>16体のADC</strong>からおすすめの1体と次点の2体を選びます。</p>
+    <p>選ぶと次の質問に進みます。途中で答えを変えたいときは「前の質問へ」で戻れます。</p>
+    <p>相性はこの診断独自のものです。難易度は公式紹介に合わせて低・中・高の3段階で表示します。</p>
+    <p>回答は外部に送信せず、ページを閉じたり再読み込みしたりするとリセットされます。</p>
+    <form method="dialog"><button class="close" autofocus>閉じる</button></form>
+  </dialog>
+
+  <script>
+    'use strict';
+
+    const questions = [
+      {
+        title: 'レーン戦、まずどう動く？',
+        options: [
+          ['強気に仕掛けてキルを狙う', '先手必勝'],
+          ['遠くから少しずつ体力を削る', '遠くから削る'],
+          ['ミニオンを素早く倒して押し込む', 'レーンを押す'],
+          ['無理せず、着実にお金を貯める', '堅実に育つ']
+        ]
+      },
+      {
+        title: '一番落ち着く間合いは？',
+        options: [
+          ['反撃が届かないほどの遠距離', '遠距離'],
+          ['守ってくれる味方のすぐ後ろ', '味方の後ろ'],
+          ['相手の射程ギリギリを出入り', '間合いの駆け引き'],
+          ['一気に勝負を決められる近さ', '近距離勝負']
+        ]
+      },
+      {
+        title: 'どんな操作が好き？',
+        options: [
+          ['操作はシンプルに、タイミング重視', 'タイミング重視'],
+          ['じっくり狙って正確に当てる', '狙いの正確さ'],
+          ['リズムよく通常攻撃を重ねる', '連続攻撃'],
+          ['移動とスキルを忙しく繰り返す', '忙しい操作']
+        ]
+      },
+      {
+        title: '友達と遊ぶときのあなたは？', light: true,
+        options: [
+          ['みんなを誘って引っ張るリーダー', 'リーダー気質'],
+          ['先のことまで考えておく計画派', '計画派'],
+          ['ノリと勢いで場を盛り上げる', '盛り上げ役'],
+          ['好きなことに没頭するマイペース派', 'マイペース']
+        ]
+      },
+      {
+        title: 'いつが自分の見せ場？',
+        options: [
+          ['序盤から差をつけて押し切りたい', '序盤の強さ'],
+          ['大技を覚えた瞬間に流れを変えたい', '大技で一変'],
+          ['装備がそろい始める中盤が勝負', '中盤の勢い'],
+          ['終盤まで育って大逆転したい', '終盤の逆転力']
+        ]
+      },
+      {
+        title: '一番燃える戦い方は？',
+        options: [
+          ['自分の腕を試せる一対一', '一対一'],
+          ['相棒と息を合わせて一人を狙う', '相棒との連携'],
+          ['全員で一気にぶつかる集団戦', '集団戦'],
+          ['少し離れたところから味方を援護', '後方支援']
+        ]
+      },
+      {
+        title: '敵が一気に詰めてきたら？',
+        options: [
+          ['いったん離れて別の位置から狙う', '仕切り直し'],
+          ['相手の足を止めて距離を取る', '追撃を阻止'],
+          ['切り札で攻撃をしのいで反撃する', '切り返し'],
+          ['仲間を信じて火力で押し返す', '火力で応戦']
+        ]
+      },
+      {
+        title: '得意技をひとつ選ぶなら？',
+        options: [
+          ['遠くの敵にとどめを刺す一撃', '遠くからの一撃'],
+          ['相手の動きを封じる足止め', '足止め'],
+          ['広い範囲をまとめて攻撃する大技', '範囲攻撃'],
+          ['攻めにも逃げにも使える機動力', '機動力']
+        ]
+      },
+      {
+        title: '見た目で惹かれるのは？', light: true,
+        options: [
+          ['気品のあるクールな正統派', '正統派'],
+          ['どこか謎めいたダークな雰囲気', 'ダークな魅力'],
+          ['派手で華のあるスター', '華やかさ'],
+          ['人間離れした個性的な姿', '個性的な姿']
+        ]
+      },
+      {
+        title: '味方に言われたい一言は？', light: true,
+        options: [
+          ['「その一発、そこから届くの！？」', '驚きの射程'],
+          ['「どうやって生き残ったの！？」', 'しぶとさ'],
+          ['「あの仕掛けで勝てたね！」', '勝利のきっかけ'],
+          ['「えっ、もう全員倒したの！？」', '一網打尽']
+        ]
+      }
+    ];
+
+    // 各行は質問順。左の3文字は相性の高い順、右は最も合う選択肢を選んだときだけ使う理由。
+    const champions = [
+      {
+        name: 'アッシュ', en: 'Ashe', level: 2, trait: '氷の矢で味方を導く司令塔',
+        style: '通常攻撃で相手の足を鈍らせ、一定の距離を保って追いかけます。大きな氷の矢は、戦いを始める合図にも味方を助ける一手にもなります。',
+        fits: [
+          ['BCA', '扇状に広がる矢で、安全な位置から何度も削れます。'],
+          ['BAC', '前衛の後ろから、近づく敵の足を次々に鈍らせます。'],
+          ['ACB', '普段は通常攻撃が中心。氷の矢を放つ瞬間が腕の見せどころです。'],
+          ['ABD', 'あなたが放つ一本の矢で、全員に攻める合図を送れます。'],
+          ['BCA', '大きな氷の矢を覚えると、離れた場所の戦いにも介入できます。'],
+          ['CDB', '敵の動きを鈍らせて、仲間全員が追いつける状況を作れます。'],
+          ['BDA', '追ってくる敵を攻撃するほど、逃げる時間を稼げます。'],
+          ['BAC', '普段の攻撃にも相手の移動を遅くする効果があります。'],
+          ['ABC', '氷の弓と青いマントをまとう、凛とした指導者です。'],
+          ['CAD', '遠くから敵を止める一発が、味方の突撃の合図になります。']
+        ]
+      },
+      {
+        name: 'ミス・フォーチュン', en: 'Miss Fortune', level: 1, trait: '一斉射撃で流れを変える船長',
+        style: 'ミニオンに当てた弾を後ろの敵に跳ね返し、レーンで優位を作ります。集団戦では横から邪魔されない位置を探し、敵が重なる瞬間に大技を決めましょう。',
+        fits: [
+          ['ABC', '狙う相手を変えたときの追加ダメージで、最初の一撃から強気に出られます。'],
+          ['BAC', '味方が前を守ってくれるほど、長く一斉射撃を続けられます。'],
+          ['ABC', '細かな連続操作よりも、敵が並ぶ一瞬を見抜く力が光ります。'],
+          ['ACB', '自分で攻める方向を決めて、チームの火力を引っ張れます。'],
+          ['BAC', '大技を覚えた直後から、二人まとめて倒すチャンスが生まれます。'],
+          ['CBD', '味方が集めた敵を、扇状に広がる弾幕で丸ごと狙えます。'],
+          ['DBA', '味方が敵を引きつけている間に、近距離からも大きな火力を出せます。'],
+          ['CBA', '狭い通路を覆うほどの弾幕で、前衛も後衛もまとめて削れます。'],
+          ['CAB', '赤い髪と大きな帽子が目を引く、堂々とした船長です。'],
+          ['CDA', '敵の退路に弾幕を敷けば、味方が一気に攻め込む隙を作れます。']
+        ]
+      },
+      {
+        name: 'シヴィア', en: 'Sivir', level: 2, trait: 'チームを加速させる集団戦の軸',
+        style: '跳ね返る通常攻撃でミニオンの列を素早く片づけます。敵の重要なスキルをシールドで防ぎ、味方全員を加速して追撃につなげます。',
+        fits: [
+          ['CDB', '跳ね返る攻撃で、ミニオンの列を一気に片づけられます。'],
+          ['CBD', '敵を攻撃すると足が速くなり、細かな間合いの調整が得意です。'],
+          ['ACB', '敵の技に合わせて一度だけ張るシールドが、勝負を分けます。'],
+          ['ABD', '仲間全員の足を速め、自分の判断でチームを動かせます。'],
+          ['CDB', '装備が増えるほど、跳ね返る攻撃で戦場全体に圧力をかけられます。'],
+          ['CDB', '味方の突撃を後押ししながら、敵の後衛にまで攻撃を届けられます。'],
+          ['CAB', '相手の決め技をシールドで受け止め、反撃に移れます。'],
+          ['CDA', '往復するブーメランと跳ね返る攻撃で、集まった敵を一気に削れます。'],
+          ['ACB', '金色の装飾と大きな十字刃が映える、風格のある傭兵です。'],
+          ['CBD', '仲間の足を速める一手が、絶好の追撃タイミングを作ります。']
+        ]
+      },
+      {
+        name: 'ケイトリン', en: 'Caitlyn', level: 2, trait: '射程と罠で先手を取る狙撃手',
+        style: '長い射程を活かし、相手がミニオンを倒しに来るたびに攻撃。逃げ道や味方が止めた敵の足元に罠を置いて、強力な一発を狙います。',
+        fits: [
+          ['BCA', '長い通常攻撃の射程を活かし、反撃されにくい位置から削れます。'],
+          ['ACB', '罠にかかった相手には、普段よりさらに遠くから攻撃できます。'],
+          ['BAC', '罠やネットを正確に当てたあと、強力な一撃で報われます。'],
+          ['BDA', '次に敵が通る場所を読んで罠を置く、先回りが得意です。'],
+          ['ADB', '最初から射程を活かして、相手が稼ぎにくい状況を作れます。'],
+          ['BDC', '相棒が敵を止めたら、足元に罠を重ねて追撃できます。'],
+          ['BAC', '罠で通り道を狭め、ネットの反動で後ろに下がれます。'],
+          ['ABD', '逃げ切ったと思った相手にも、遠くから狙いを定められます。'],
+          ['ACB', 'シルクハットと端正な制服が似合う、冷静な保安官です。'],
+          ['ACB', '画面の向こうまで逃げた敵を、大技で追い詰められます。']
+        ]
+      },
+
+      {
+        name: 'ジンクス', en: 'Jinx', level: 2, trait: '最初のキルから連鎖する爆発力',
+        style: '遠くの敵や密集した集団にはロケット、近くの一人にはミニガンを使い分けます。敵を倒すのに貢献すると一気に加速。次の標的に追いついて畳みかけます。',
+        fits: [
+          ['CDB', 'ロケットの爆風でミニオンをまとめて倒し、相手を押し込めます。'],
+          ['BAC', '前衛に守られた位置からロケットで敵の集団を狙えます。'],
+          ['CAD', 'ミニガンを撃ち続けるほど、攻撃のリズムが速くなります。'],
+          ['CAD', '最初のキルから一気に加速する勢いが、チームにも伝わります。'],
+          ['DCB', '十分に育ったあとの一度の加速で、劣勢をひっくり返せます。'],
+          ['CDB', '敵が集まるほど爆風を当てやすく、最初の一人から連鎖を狙えます。'],
+          ['DBA', '仲間が時間を稼いだ分だけ、ミニガンの連射力が上がります。'],
+          ['ACB', '遠くまで飛んでいくロケットで、弱った相手を追い詰められます。'],
+          ['CDB', '長い青い三つ編みと、派手な爆発が目を引きます。'],
+          ['DAB', '一人倒すたびに勢いが増して、次々に敵を追いかけられます。']
+        ]
+      },
+      {
+        name: 'エズリアル', en: 'Ezreal', level: 2, trait: '位置を変えながら狙う遊撃手',
+        style: '相手の移動先を読んでスキルを当て、合間に通常攻撃を挟みます。瞬間移動は危なくなるまで残しておくと、強気に前に出ても戻れます。',
+        fits: [
+          ['BDC', '射程の長いスキルで、相手の体力をこまめに削れます。'],
+          ['ACB', '遠くからスキルを当て続けて、近づかれても瞬間移動で離れられます。'],
+          ['BDC', '狙ったスキルが当たるほど、次のスキルを早く使えます。'],
+          ['CDB', '大胆な瞬間移動と意表を突く一撃で、見せ場を作れます。'],
+          ['CBD', '主力の装備がそろい始めると、遠くからの一発が重くなります。'],
+          ['DBA', '味方がぶつかる前に、安全な距離から敵の体力を減らせます。'],
+          ['ACB', '瞬間移動で壁を越え、別の角度からまた狙い直せます。'],
+          ['ADC', '遠くの戦いにも、地形を突き抜ける大きな光の波を送れます。'],
+          ['CAD', '金色の髪と光るガントレットが目印の、自信たっぷりな冒険家です。'],
+          ['ABC', 'マップの反対側まで届く大技で、遠くの味方を驚かせられます。']
+        ]
+      },
+      {
+        name: 'ルシアン', en: 'Lucian', level: 2, trait: 'ダッシュと二連射で畳みかける',
+        style: 'スキルの直後に通常攻撃を挟むと二連射に。短いダッシュで相手の攻撃をかわしながら、短時間に何度もこの組み合わせを決めます。',
+        fits: [
+          ['ABC', 'スキルと二連射の組み合わせで、短い撃ち合いから差を作れます。'],
+          ['DCB', '一歩で懐に入れる距離なら、得意の連続攻撃を一気に決められます。'],
+          ['DCB', 'スキルと通常攻撃を交互に使う忙しさが、そのまま火力につながります。'],
+          ['DAC', '自分のリズムで二連射をつないでいく操作に没頭できます。'],
+          ['ACB', '相棒の助けを受けて、レーン戦から強気に攻められます。'],
+          ['ABC', '短いダッシュで相手の技をかわす腕が、勝負に直結します。'],
+          ['ACD', '横に滑るようなダッシュで相手の正面から外れ、すぐ撃ち返せます。'],
+          ['DAC', '距離を詰めるのにも、相手の決め技をよけるのにもダッシュが使えます。'],
+          ['ABC', '長いコートと無駄のない身のこなしが印象的な光の番人です。'],
+          ['BDA', '攻撃の合間に何度も位置をずらし、相手の狙いを外せます。']
+        ]
+      },
+      {
+        name: 'カイ＝サ', en: 'Kai’Sa', level: 2, trait: '一瞬の隙に飛び込む追撃役',
+        style: '攻撃を重ねて敵にプラズマをため、味方が動きを止めた相手へ一気に接近。飛び込んだあとに一対一を作れる場所を見極めるのがコツです。',
+        fits: [
+          ['DCA', '堅実に装備を買い足すことで、スキルそのものを進化させられます。'],
+          ['DCB', '近くで一人だけを狙えると、ミサイルをその相手に集中できます。'],
+          ['DCA', '加速と攻撃、飛び込む位置の判断が次々にやってきます。'],
+          ['DBC', '自分の装備で能力が進化するので、じっくり育てる楽しみがあります。'],
+          ['CDB', '装備によってスキルが進化し、試合の途中から戦い方が広がります。'],
+          ['BAC', '相棒の足止めが目印になり、離れた位置からでも追撃できます。'],
+          ['CAD', '大技で位置を変えながらシールドを得て、不利な状況を覆せます。'],
+          ['DCA', '加速で距離を調整し、隙ができた瞬間に飛び込めます。'],
+          ['DBA', '生きたスーツと背中の大きな突起が独特のシルエットを作ります。'],
+          ['BDC', '攻めながらシールドを張れるので、ぎりぎりの勝負を拾えます。']
+        ]
+      },
+
+      {
+        name: 'ヴェイン', en: 'Vayne', level: 3, trait: '身軽にかわす一対一の達人',
+        style: '転がって相手の攻撃をかわし、同じ敵に三回ずつ攻撃を重ねます。壁際では相手を壁にぶつけて動きを止め、そこから一対一を仕掛けましょう。',
+        fits: [
+          ['DBA', '序盤を丁寧に過ごすほど、装備が整ったあとの一対一を楽しめます。'],
+          ['DCA', '相手のそばを転がりながら、狙いをずらして戦えます。'],
+          ['DCB', '攻撃の合間に転がる方向を選ぶたび、細かな操作の差が出ます。'],
+          ['DBA', '目の前の一人に集中して、自分の力で仕留めるのが得意です。'],
+          ['DCB', '育ちきると、体力の多い前衛でさえ一人で追い詰められます。'],
+          ['ADB', '相手の動きを読み切れば、自分一人で勝負を決められます。'],
+          ['CAB', '大技を使ってから転がると、一瞬姿を消して相手を惑わせます。'],
+          ['BDA', '相手を壁にぶつければ、一人でも動きを止めて追撃できます。'],
+          ['BAD', '夜に溶け込むマントと赤いレンズが印象的な狩人です。'],
+          ['BDA', '危ない場面ほど、姿を消す一瞬と細かい移動が活きます。']
+        ]
+      },
+      {
+        name: 'ドレイヴン', en: 'Draven', level: 3, trait: '序盤から主役を張る攻撃派',
+        style: '跳ね返ってくる斧の落下地点へ動きながら、強力な通常攻撃を続けます。斧を拾ってためた名声をキルでゴールドに変え、一気に差を広げます。',
+        fits: [
+          ['ACB', '最初から通常攻撃の一発が重く、強気な仕掛けが得意です。'],
+          ['CDB', '相手の間合いと斧の落下地点を同時に読む駆け引きがあります。'],
+          ['DCA', '斧を拾い、加速して、また攻撃する。忙しいほど持ち味が光ります。'],
+          ['CAD', '派手な立ち回りとキルで、観客の注目を独り占めできます。'],
+          ['ACB', 'キルで名声をゴールドに変えて、序盤のリードを一気に広げられます。'],
+          ['ABC', '斧を落とさずに攻撃を続ける技術が、一対一の強みになります。'],
+          ['DBA', '斧を拾い続けられれば、迫ってくる敵にも正面から応戦できます。'],
+          ['DAB', '斧を拾うたびに加速スキルがまた使えて、追撃も離脱も得意です。'],
+          ['CBA', '大きな肩飾りに自信満々の笑み。目立つことを楽しむスターです。'],
+          ['DAC', '序盤に作った装備差を活かして、次々に相手を倒せます。']
+        ]
+      },
+      {
+        name: 'ザヤ', en: 'Xayah', level: 2, trait: '羽根を仕込んで迎え撃つ策士',
+        style: '攻撃で敵の背後に羽根を並べ、引き戻す軌道に相手を誘います。飛び上がって攻撃を避ける大技を残すと、狙われた瞬間が反撃のチャンスに変わります。',
+        fits: [
+          ['CDB', 'ミニオンを貫く攻撃でレーンを押しながら、反撃用の羽根を残せます。'],
+          ['CBD', '一歩ずれるだけで羽根が戻る角度が変わり、相手との位置関係を活かせます。'],
+          ['ACD', '羽根をいつ引き戻すか、一瞬の判断が勝負を決めます。'],
+          ['BDA', '数手先を読んで羽根を置き、敵を自分の得意な場所に誘えます。'],
+          ['CDB', '装備で攻撃が速くなると、短い間にたくさんの羽根を仕込めます。'],
+          ['DCB', '前衛の後ろから羽根を通し、味方を追う敵をまとめて止められます。'],
+          ['CBD', '大技で攻撃をやり過ごし、残った羽根でそのまま反撃できます。'],
+          ['BCD', '引き戻した羽根を三枚以上当てれば、敵の足を止められます。'],
+          ['BDA', '深い紫の羽根とフードをまとった、鋭い目つきの反逆者です。'],
+          ['BCD', '狙われた瞬間に飛び上がり、攻めてきた敵を逆に捕まえられます。']
+        ]
+      },
+      {
+        name: 'ジン', en: 'Jhin', level: 2, trait: '四発目にすべてを懸ける芸術家',
+        style: '四発ごとにリロードする独特なリズムで戦います。一発ごとに立ち位置を変え、弱った敵に強い四発目を合わせます。逃げた相手には遠くから大技で追撃します。',
+        fits: [
+          ['CBA', '跳ねるグレネードでミニオンを連続して倒し、その先の敵まで狙えます。'],
+          ['ACB', '遠くから足止めや追撃ができ、戦いの外側でも見せ場を作れます。'],
+          ['BAC', '四発目を誰に当てるか、狙いを定める時間も楽しめます。'],
+          ['BCD', '残りの弾数と敵の体力を見ながら、最高の四発目を演出できます。'],
+          ['BAC', '大技を覚えると、遠くへ逃げた敵にも追撃の四発を届けられます。'],
+          ['BDC', '相棒が攻撃した相手を、離れた位置から足止めできます。'],
+          ['BAC', '罠で敵の足を鈍らせ、追ってくる相手を遠くから止められます。'],
+          ['ABC', '遠くから一発ずつ狙う大技は、最後の一撃が特に強力です。'],
+          ['BCA', '表情の読めない白い仮面と、舞台のような演出が魅力です。'],
+          ['ACD', '遠くから味方の攻撃に合わせる一発で、逃げた敵も捕まえられます。']
+        ]
+      },
+
+      {
+        name: 'ヴァルス', en: 'Varus', level: 1, trait: '長い射程と拘束を操る弓使い',
+        style: '遠くから矢を引き絞って体力を削ります。敵が近くに来たら通常攻撃で印をつけ、スキルで起爆。敵同士に広がる鎖で、味方が飛び込む隙を作ります。',
+        fits: [
+          ['BCA', '矢を引き絞れば、遠い位置から相手の体力を削れます。'],
+          ['ABC', '味方の後ろからでも、長い射程と貫通する矢で敵を狙えます。'],
+          ['BCA', '矢を引き絞る間に相手の移動先を読めると、重い一撃が決まります。'],
+          ['BAD', '先に印を重ねてからスキルを当てると、準備が火力に変わります。'],
+          ['BCD', '鎖を使えるようになると、遠くからでも自分で攻めの起点を作れます。'],
+          ['DCB', '離れた位置から敵を削り、味方の追撃を鎖で助けられます。'],
+          ['BDA', '近づく相手を鎖でつなぎ止め、距離を取り直す余裕を作れます。'],
+          ['BAC', '一人に当てた鎖が周囲にも広がり、敵の集まり方を制限できます。'],
+          ['BDA', '紫の光を帯びた異形の弓が、静かな不気味さを引き立てます。'],
+          ['ACD', '矢を引き絞るほど射程が伸び、離れた敵の意表を突けます。']
+        ]
+      },
+      {
+        name: 'トゥイッチ', en: 'Twitch', level: 2, trait: '死角から現れる奇襲の名手',
+        style: 'カモフラージュで視界から消え、敵が一直線に並ぶ角度を探します。味方が注目を集めたら一斉に攻撃し、重ねた毒でとどめを狙います。',
+        fits: [
+          ['DAC', '装備を整えてから姿を隠して動けば、奇襲の威力が増します。'],
+          ['CBA', '姿を隠して近づき、自分で撃ち始める間合いを選べます。'],
+          ['CDA', '通常攻撃を重ねて毒をため、一気に追加ダメージを与えられます。'],
+          ['CDB', '予想外の場所から登場して、場の空気を一変させられます。'],
+          ['DCB', '終盤なら、たった一度の奇襲で敵全員を一気に削れます。'],
+          ['BCA', '相棒に注意を引いてもらえば、死角から不意を突けます。'],
+          ['ADB', 'いったん視界を切れば、姿を隠して別の方向から狙い直せます。'],
+          ['CAD', '敵が並ぶ角度を選べば、貫通する攻撃でまとめて毒を重ねられます。'],
+          ['DBC', '大きな耳と長いしっぽが目印の、ひと癖あるネズミです。'],
+          ['DCB', '死角からの連射と毒の組み合わせで、複数の敵を一気に仕留められます。']
+        ]
+      },
+      {
+        name: 'コグ＝マウ', en: 'Kog’Maw', level: 2, trait: '硬い前衛も溶かす連射の主役',
+        style: '味方の後ろで射程強化のタイミングを待ち、近くの敵から連続攻撃。体力の多い相手にも強いので、無理に後衛を狙わず目の前の敵に集中できます。',
+        fits: [
+          ['DBC', '序盤に無理せず装備を整えるほど、後の連続攻撃が頼もしくなります。'],
+          ['BAC', '前を守ってもらえると、射程が伸びている時間を攻撃に使い切れます。'],
+          ['CAB', '通常攻撃を重ねた分だけ、体力の多い相手もどんどん削れます。'],
+          ['DBC', '狙える相手をひたすら攻撃する、集中力の高さが活きます。'],
+          ['DCB', '育ちきったあとの連射なら、硬い前衛からでも崩していけます。'],
+          ['DCB', '前線を仲間に任せれば、後ろから途切れずに火力を出せます。'],
+          ['DBA', '味方が守ってくれる数秒間で、飛び込んだ相手を一気に削れます。'],
+          ['CAB', '遠くの狙った場所に酸を降らせ、集まっている敵を削れます。'],
+          ['DCB', '大きな口と小さな足で動き回る、奇妙で愛嬌のある生き物です。'],
+          ['DAB', '前衛から順番に、止まらない連射で敵の列を崩せます。']
+        ]
+      },
+      {
+        name: 'トリスターナ', en: 'Tristana', level: 2, trait: 'ジャンプで飛び回る突破役',
+        style: '爆弾をつけた敵を集中攻撃し、最大まで強化して爆発させます。再び使えるようになったジャンプで、安全に引くか次の敵まで飛ぶかを選びましょう。',
+        fits: [
+          ['ACD', 'ジャンプで飛び込み、一人に爆発的なダメージを集中できます。'],
+          ['DCB', '相手のすぐそばに着地すると、足を遅くして追いかけられます。'],
+          ['CDA', '爆弾をつけた相手への連続攻撃が、大きな爆発につながります。'],
+          ['ACD', '先陣を切る大胆なジャンプで、仲間が動くきっかけを作れます。'],
+          ['ADC', '早くから勝負を仕掛けられて、勝ったあとはタワーも素早く壊せます。'],
+          ['ABC', '爆弾をつけた一人に集中して、自分の力で勝負を決められます。'],
+          ['ABC', 'ジャンプで壁を越えたり、相手を大きく押し戻したりできます。'],
+          ['DCA', '飛び込んだあとも条件を満たせば、もう一度ジャンプして戻れます。'],
+          ['DCA', '小さな体に大きな耳、体格を超える大砲という組み合わせが個性的です。'],
+          ['CBD', '勝機を見極めたジャンプで、味方を一気に勢いづけられます。']
+        ]
+      }
+    ];
+
+    const letters = 'ABCD';
+    const points = [6, 2, 1, 0];
+    const difficulty = ['低', '中', '高'];
+
+    // 同点なら第一希望の一致数、それでも並ぶ場合は操作・連携・間合いの順に比較。
+    const priority = [2, 5, 1, 6, 7, 0, 4, 9, 3, 8];
+    function compare(a, b) {
+      if (a.total !== b.total) return b.total - a.total;
+      if (a.hits !== b.hits) return b.hits - a.hits;
+      for (const i of priority) {
+        if (a.marks[i] !== b.marks[i]) return b.marks[i] - a.marks[i];
+      }
+      return 0;
+    }
+
+    function diagnose(answers) {
+      return champions.map(champion => {
+        let total = 0, hits = 0;
+        const marks = champion.fits.map(([order], i) => {
+          const rank = order.indexOf(answers[i]);
+          const score = points[rank === -1 ? 3 : rank];
+          total += score * (questions[i].light ? 2 : 3);
+          if (rank === 0) hits++;
+          return score;
+        });
+        return {champion, marks, total, hits};
+      }).sort(compare).slice(0, 3);
+    }
+
+    // 実際に最もよく一致した回答から、プレイ面と人柄の両方を優先して紹介する。
+    function explain(best, answers) {
+      const matched = priority.filter(i => best.marks[i] === points[0]);
+      const first = matched[0];
+      const second = [3, 9, 7, 8].find(i => i !== first && matched.includes(i)) ?? matched[1];
+      return [first, second].filter(i => i !== undefined).map(i => ({
+        label: questions[i].options[letters.indexOf(answers[i])][1],
+        reason: best.champion.fits[i][1]
+      }));
+    }
+
+    function shareText(champion, reasons, runners) {
+      return [
+        '【LoL ADCチャンピオン診断】',
+        '私に合うのは ' + champion.name + '！',
+        champion.trait + '（難易度 ' + difficulty[champion.level - 1] + '）',
+        '',
+        '◆ 相性の決め手',
+        ...reasons.map(item => '「' + item.label + '」' + item.reason),
+        '',
+        '◆ プレイスタイル',
+        champion.style,
+        '',
+        '次点候補　' + runners.map(r => r.champion.name).join(' / ')
+      ].join('\n');
+    }
+
+    const byId = id => document.getElementById(id);
+    const stage = byId('stage');
+    const quiz = byId('quiz');
+    const result = byId('result');
+    const info = byId('info');
+    const back = byId('back');
+    const copy = byId('copy');
+    const manual = byId('manual');
+    const message = byId('message');
+    const track = byId('track');
+    const answers = [];
+    let index = 0;
+    let advancing = false;
+    let currentResult = null;
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    byId('total').textContent = questions.length;
+    track.setAttribute('aria-valuemax', questions.length);
+
+    // バーと読み上げは「今、第何問か」を示す。選び直しで戻ったときも同じ位置に戻す。
+    function setProgress(position) {
+      const label = '全' + questions.length + '問中、第' + position + '問';
+      byId('number').textContent = position;
+      byId('progress').textContent = label + '。';
+      track.setAttribute('aria-valuenow', position);
+      track.setAttribute('aria-valuetext', label);
+      track.style.setProperty('--position', position * 100 / questions.length + '%');
+    }
+
+    function focusStep(heading) {
+      if (info.open) return;
+      if (window.scrollY > 0) window.scrollTo(0, 0);
+      heading.focus({preventScroll: true});
+    }
+
+    function showQuestion(focus = true) {
+      const item = questions[index];
+      stage.classList.remove('finished');
+      result.hidden = true;
+      quiz.hidden = false;
+      setProgress(index + 1);
+      byId('prompt').textContent = item.title;
+      byId('guide').textContent = index === questions.length - 1
+        ? '最後の質問です。選ぶと結果が出ます。'
+        : answers[index] ? 'チェックは前の回答です。選び直せます。'
+                         : 'あなたに近いものを選ぶと、次へ進みます。';
+      back.disabled = index === 0;
+      const buttons = item.options.map(([text], i) => {
+        const letter = letters[i];
+        const button = element('button', 'choice');
+        button.type = 'button';
+        button.setAttribute('aria-keyshortcuts', letter);
+        const mark = element('span', 'mark');
+        mark.setAttribute('aria-hidden', 'true');
+        button.append(element('span', 'letter', letter), element('span', '', text), mark);
+        if (answers[index] === letter) {
+          button.classList.add('saved');
+          button.append(element('span', 'sr-only', '前回の回答'));
+        }
+        button.addEventListener('click', () => choose(i));
+        return button;
+      });
+      byId('answers').replaceChildren(...buttons);
+      stage.hidden = false;
+      quiz.classList.toggle('enter', advancing);
+      if (focus) focusStep(byId('question'));
+    }
+
+    function choose(i) {
+      if (advancing || quiz.hidden || info.open) return;
+      advancing = true;
+      answers[index] = letters[i];
+      const buttons = byId('answers').children;
+      for (const button of buttons) button.classList.remove('saved');
+      buttons[i].classList.add('chosen');
+      quiz.classList.remove('enter');
+      // 選択のフィードバック中は連打で次の質問まで回答してしまわないようにする。
+      window.setTimeout(() => {
+        index++;
+        if (index < questions.length) showQuestion();
+        else showResult();
+        advancing = false;
+      }, 260);
+    }
+
+    function previous() {
+      if (advancing || quiz.hidden || info.open || index === 0) return;
+      index--;
+      showQuestion();
+    }
+
+    function showResult() {
+      const [best, ...runners] = diagnose(answers);
+      const champion = best.champion;
+      const reasons = explain(best, answers);
+      currentResult = {text: shareText(champion, reasons, runners)};
+      byId('name').textContent = champion.name;
+      byId('winner').classList.toggle('long', champion.name.length > 7);
+      byId('english').textContent = champion.en;
+      byId('trait').textContent = champion.trait;
+      byId('level').textContent = difficulty[champion.level - 1];
+      Array.from(byId('gems').children).forEach((gem, i) => gem.classList.toggle('lit', i < champion.level));
+      byId('why').replaceChildren(...reasons.map(({label, reason}) => {
+        const row = element('p');
+        row.append(element('strong', '', label), reason);
+        return row;
+      }));
+      byId('style').textContent = champion.style;
+      byId('runners').replaceChildren(...runners.map(({champion: other}, i) => {
+        const row = element('li');
+        const rank = element('span', 'position', '0' + (i + 2));
+        rank.setAttribute('aria-hidden', 'true');
+        row.append(rank, element('strong', '', other.name), element('span', 'runner-trait', other.trait));
+        return row;
+      }));
+      quiz.hidden = true;
+      result.hidden = false;
+      stage.classList.add('finished');
+      focusStep(byId('winner'));
+    }
+
+    function reset() {
+      currentResult = null;
+      answers.length = 0;
+      index = 0;
+      copy.disabled = false;
+      manual.hidden = true;
+      manual.value = message.textContent = '';
+      showQuestion();
+    }
+
+    async function copyResult() {
+      const snapshot = currentResult;
+      if (!snapshot || copy.disabled) return;
+      copy.disabled = true;
+      message.textContent = '';
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(snapshot.text);
+          copied = true;
+        }
+      } catch {
+        // ローカルファイルの権限やブラウザの設定によっては利用できない。
+      }
+      if (snapshot !== currentResult) return;
+      copy.disabled = false;
+      if (!copied) {
+        manual.value = snapshot.text;
+        manual.hidden = false;
+        manual.focus({preventScroll: true});
+        manual.select();
+        manual.setSelectionRange(0, manual.value.length);
+        try { copied = document.execCommand('copy'); } catch { copied = false; }
+      }
+      if (copied) {
+        message.textContent = '診断結果をコピーしました。';
+        manual.hidden = true;
+        copy.focus({preventScroll: true});
+      } else {
+        message.textContent = '自動コピーができませんでした。下の文章を選択してコピーしてください。';
+        manual.scrollIntoView({block: 'nearest'});
+      }
+    }
+
+    byId('about').addEventListener('click', () => info.showModal());
+    back.addEventListener('click', previous);
+    byId('retry').addEventListener('click', reset);
+    copy.addEventListener('click', copyResult);
+    document.addEventListener('keydown', event => {
+      if (info.open || quiz.hidden || event.defaultPrevented || event.repeat || event.isComposing ||
+          event.ctrlKey || event.metaKey || event.altKey) return;
+      const key = letters.indexOf(event.key.toUpperCase());
+      if (key >= 0 && event.key.length === 1) {
+        event.preventDefault();
+        choose(key);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        previous();
+      }
+    });
+    showQuestion(false);
+  </script>
+</body>
+</html>
